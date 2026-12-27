@@ -40,3 +40,4 @@ material3-picker = { group = "com.seo4d696b75.compose", name = "material3-picker
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+publish = { id = "com.vanniktech.maven.publish", version = "0.37.0" }

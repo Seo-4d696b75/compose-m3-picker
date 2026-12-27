@@ -30,7 +30,8 @@
 スクリプトは以下の処理を自動で行います：
 - GPG秘密鍵のエクスポート（メモリ内のみ）
 - 環境変数経由でGradleへ署名情報を渡す
-- Maven Central APIへの公開
+- [gradle-maven-publish-plugin](https://github.com/vanniktech/gradle-maven-publish-plugin) によるMaven
+  Centralへの公開
 
 ### 確認
 
@@ -58,8 +59,8 @@ https://central.sonatype.com/usertoken
 `~/.gradle/gradle.properties`ファイルに記載しておくのが一般的
 
 ```properties
-SONATYPE_USERNAME=$username
-SONATYPE_PASSWORD=$password
+mavenCentralUsername=$username
+mavenCentralPassword=$password
 ```
 
 ### 署名用の鍵ID確認

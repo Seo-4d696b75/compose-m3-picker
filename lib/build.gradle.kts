@@ -1,11 +1,11 @@
-import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
+import com.vanniktech.maven.publish.AndroidSingleVariantLibrary
+import com.vanniktech.maven.publish.JavadocJar
+import com.vanniktech.maven.publish.SourcesJar
 
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.compose.compiler)
-    id("maven-publish")
-    id("signing")
+    alias(libs.plugins.publish)
 }
 
 android {
@@ -40,12 +40,6 @@ android {
     buildFeatures {
         compose = true
     }
-    publishing {
-        singleVariant("release") {
-            withSourcesJar()
-            withJavadocJar()
-        }
-    }
 }
 
 dependencies {
@@ -54,91 +48,49 @@ dependencies {
     api(libs.kotlinx.collections.immutable)
 }
 
-// zip all the files to be published before curl POST
-tasks.register<Zip>("archivePublication") {
-    dependsOn("publishMavenPublicationToTmpRepository")
-    from(layout.buildDirectory.dir("tmp/com/seo4d696b75/compose/material3-picker/${libs.versions.publish.get()}"))
-    into("/com/seo4d696b75/compose/material3-picker/${libs.versions.publish.get()}")
-}
-
-// TODO find official gradle plugin
-// publish via Central Publisher API
-// @see https://central.sonatype.com/api-doc
-tasks.register<Exec>("publishMavenCentralAPI") {
-    dependsOn("archivePublication")
-
-    val username = project.properties["SONATYPE_USERNAME"].toString()
-    val password = project.properties["SONATYPE_PASSWORD"].toString()
-
-    @OptIn(ExperimentalEncodingApi::class)
-    val auth = Base64.encode("$username:$password".encodeToByteArray())
-
-    executable = "curl"
-    args(
-        listOf(
-            "--request", "POST",
-            "--verbose",
-            "--header", "Authorization: Bearer $auth",
-            "--form", "bundle=@build/distributions/lib.zip",
-            "https://central.sonatype.com/api/v1/publisher/upload?publishingType=AUTOMATIC",
+// publish via Central Portal
+// @see https://vanniktech.github.io/gradle-maven-publish-plugin/central/
+mavenPublishing {
+    configure(
+        AndroidSingleVariantLibrary(
+            javadocJar = JavadocJar.Javadoc(),
+            sourcesJar = SourcesJar.Sources(),
+            variant = "release",
         )
     )
-}
 
-afterEvaluate {
-    publishing {
-        publications {
-            register<MavenPublication>("maven") {
-                groupId = "com.seo4d696b75.compose"
-                artifactId = "material3-picker"
-                version = libs.versions.publish.get()
-                from(components["release"])
+    publishToMavenCentral(automaticRelease = true)
+    signAllPublications()
 
-                pom {
-                    name = "Compose Material3 Picker"
-                    description = "Android Jetpack Compose picker compatible with Material3."
-                    url = "https://github.com/Seo-4d696b75/compose-m3-picker"
-                    licenses {
-                        license {
-                            name = "The Apache Software License, Version 2.0"
-                            url = "http://www.apache.org/licenses/LICENSE-2.0.txt"
-                            distribution = "repo"
-                        }
-                    }
-                    developers {
-                        developer {
-                            id = "seo4d696b75"
-                            name = "Seo-4d696b75"
-                            email = "s.kaoru509@gmail.com"
-                        }
-                    }
-                    scm {
-                        connection = "scm:git:https://github.com/Seo-4d696b75/compose-m3-picker.git"
-                        developerConnection =
-                            "scm:git:ssh://github.com/Seo-4d696b75/compose-m3-picker.git"
-                        url = "https://github.com/Seo-4d696b75/compose-m3-picker"
-                    }
-                }
+    coordinates(
+        groupId = "com.seo4d696b75.compose",
+        artifactId = "material3-picker",
+        version = libs.versions.publish.get(),
+    )
+
+    pom {
+        name = "Compose Material3 Picker"
+        description = "Android Jetpack Compose picker compatible with Material3."
+        url = "https://github.com/Seo-4d696b75/compose-m3-picker"
+        licenses {
+            license {
+                name = "The Apache Software License, Version 2.0"
+                url = "http://www.apache.org/licenses/LICENSE-2.0.txt"
+                distribution = "repo"
             }
         }
-        repositories {
-            maven {
-                // maven-publish plugin is not used for publishing,
-                // but only for generating artifact files
-                name = "tmp"
-                url = uri(layout.buildDirectory.dir("tmp"))
+        developers {
+            developer {
+                id = "seo4d696b75"
+                name = "Seo-4d696b75"
+                email = "s.kaoru509@gmail.com"
             }
         }
-    }
-    signing {
-        // sign settings from env variables
-        val keyId = System.getenv("SIGNING_KEY_ID")
-        val password = System.getenv("SIGNING_PASSWORD")
-        val secretKey = System.getenv("SIGNING_SECRET_KEY")
-        
-        if (keyId != null && password != null && secretKey != null) {
-            useInMemoryPgpKeys(keyId, secretKey, password)
-            sign(publishing.publications["maven"])
+        scm {
+            connection = "scm:git:https://github.com/Seo-4d696b75/compose-m3-picker.git"
+            developerConnection =
+                "scm:git:ssh://github.com/Seo-4d696b75/compose-m3-picker.git"
+            url = "https://github.com/Seo-4d696b75/compose-m3-picker"
         }
     }
 }
